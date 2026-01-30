@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GDB Trace Viewer - RedFenec</title>
+
+<style>
+/* ========== THEME COLORS ========== */
+:root {
+    --bg: #0a0a0b;
+    --brand-red: #cc021c;
+    --brand-purple: #a020f0;
+    --panel: #111114;
+    --border: #222226;
+    --text: #e6e6e6;
+    --text-dim: #94949b;
+    --accent-blue: #70aeff; 
+    --accent-green: #6ee7b7;
+}
+
+/* ========== BASE ========== */
+body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; margin: 0; display: flex; height: 100vh; overflow: hidden; }
+
+/* ========== SIDEBAR ========== */
+.sidebar { width: 260px; background: var(--panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 24px; }
+.logo-img { max-width: 140px; height: auto; margin: 0 auto 30px auto; display: block; }
+.nav-label { font-size: 10px; text-transform: uppercase; color: var(--text-dim); letter-spacing: 1.5px; margin-bottom: 12px; font-weight: bold; }
+.upload-btn { background: var(--brand-red); color: white; padding: 12px; border-radius: 6px; text-align: center; cursor: pointer; font-weight: bold; display: block; transition: filter 0.2s; margin-bottom: 30px; }
+.upload-btn:hover { filter: brightness(1.2); }
+.stats-card { background: var(--bg); border: 1px solid var(--border); padding: 15px; border-radius: 8px; }
+.stat-item { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
+
+/* ========== MAIN VIEW ========== */
+.main-content { flex: 1; display: flex; flex-direction: column; height: 100vh}
+.top-nav { padding: 15px 25px; border-bottom: 1px solid var(--border); display: flex; gap: 12px; align-items: center; background: #0d0d0f; }
+.search-input { flex: 3; background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 6px; outline: none; font-family: 'JetBrains Mono', monospace; }
+.filter-select { flex: 1; background: var(--panel); border: 1px solid var(--border); color: var(--text-dim); padding: 8px; border-radius: 6px; outline: none; font-size: 11px; cursor: pointer; }
+
+#log { padding: 25px; overflow-y: auto; flex: 1; }
+
+/* ========== LOG CARDS ========== */
+.entry { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 12px; overflow: hidden; }
+.INIT { border-left: 5px solid #444; }
+.SYSCALL { border-left: 5px solid var(--brand-red); }
+.FUNC { border-left: 5px solid var(--brand-purple); }
+
+.entry-header { padding: 12px 18px; cursor: pointer; display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-weight: bold; }
+.SYSCALL .entry-header { color: var(--brand-red); }
+.FUNC .entry-header { color: var(--brand-purple); }
+
+.entry-content { padding: 0 18px 15px 18px; font-size: 14px; }
+.data-row { margin-bottom: 8px; display: flex; align-items: flex-start; }
+.label { color: var(--text-dim); font-size: 10px; width: 80px; flex-shrink: 0; text-transform: uppercase; padding-top: 4px; }
+
+.arg-pill { display: inline-block; background: #1a1a1f; border: 1px solid #2a2a2f; color: var(--accent-blue); padding: 2px 8px; border-radius: 4px; margin-right: 5px; margin-bottom: 5px; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+.ret-value { color: var(--accent-green); font-family: 'JetBrains Mono', monospace; font-weight: bold; }
+
+.stack-trace { margin-top: 10px; background: #050505; padding: 18px; border-radius: 4px; color: #cbd5e0; font-size: 15px; display: none; border-left: 2px solid #333; font-family: 'JetBrains Mono', monospace; line-height: 1.7; }
+.highlight { background: rgba(204, 2, 28, 0.08); border-color: rgba(204, 2, 28, 0.4); }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+    <div class="logo-container">
+        <img src="https://redfenec.com/wp-content/uploads/2025/10/blanc-et-rouge-horizontal.png" alt="RedFenec Logo" class="logo-img">
+    </div>
+    <div class="nav-label">Actions</div>
+    <label class="upload-btn" for="fileInput">UPLOAD LOG FILE</label>
+    <input type="file" id="fileInput" style="display:none">
+    <div class="nav-label">Analysis</div>
+    <div class="stats-card">
+        <div class="stat-item"><span>Total Nodes</span> <span id="stat-total">0</span></div>
+        <div class="stat-item"><span>Protection Hits</span> <span id="stat-risk" style="color: var(--brand-red)">0</span></div>
+    </div>
+</aside>
+
+<main class="main-content">
+    <div class="top-nav">
+        <input type="text" id="filterInput" class="search-input" placeholder="Keyword search..." oninput="applyFilter()">
+        <select id="syscallFilter" class="filter-select" onchange="applyFilter()"><option value="">Syscalls</option></select>
+        <select id="libcFilter" class="filter-select" onchange="applyFilter()"><option value="">Libc Funcs</option></select>
+    </div>
+    <div id="log"></div>
+</main>
+
+<script>
+const SVC_ADDRS = [0x732A8C648674, 0x732A8C6486A4, 0x732A8C6486C4];
+const SYSCALLS = { 0: "read", 1: "write", 2: "open", 3: "close", 21: "faccessat", 257: "openat" };
+const LIBC_FUNCS = ["memchr","__memcpy_chk","__memmove_chk","bcmp","strcmp_chk","exit","__progname","__cxa_atexit","__system_property_get", "getpid", "getppid", "ptrace", "kill", "open", "openat", "read", "readlink", "stat", "lstat", "access", "faccessat", "strcmp", "strncmp", "strcasecmp", "strncasecmp", "strcasestr", "strstr", "memcmp", "memmem", "strlen", "strcpy", "strncpy", "strlcpy", "sscanf", "snprintf", "printf", "isdigit", "isspace", "pthread_create"];
+
+const DETECTORS = {
+    "ANTI-FRIDA": /frida|gum-js|linjector|re\.frida/i,
+    "ANTI-DEBUG": /ptrace|tracerpid|gdb|isspace|isdebuggerpresent/i,
+    "ANTI-ROOT": /su$|magisk|supersu|busybox/i,
+    "ANTI-EMU": /qemu|vbox|genymotion|goldfish/i,
+    "SENSITIVE": /maps|status|pagemap|mem/i
+};
+
+let entries = [];
+
+document.getElementById("fileInput").addEventListener("change", function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => parseLog(event.target.result);
+    reader.readAsText(file);
+});
+
+function parseLog(text) {
+    entries = [];
+    const blocks = text.split(/\n(?=\[\d{2}:\d{2}:\d{2}\])/);
+
+    blocks.forEach(b => {
+        const lines = b.trim().split("\n");
+        if (lines.length < 1) return;
+
+        if (lines[0].includes('[+]')) {
+            entries.push({ type: 'INIT', header: 'Init Sequence', args: lines.filter(l => l.includes('[+]')), stack: [], ret: null, risk: null });
+            return;
+        }
+
+        let header = lines[0].trim();
+        const type = header.includes("SYSCALL") ? "SYSCALL" : "FUNC";
+        const numMatch = header.match(/SYSCALL\s+(\d+)/);
+        if (numMatch && SYSCALLS[numMatch[1]]) header += ` (${SYSCALLS[numMatch[1]]})`;
+
+        let args = [], ret = null, stack = [], inStack = false, isSvc = false;
+
+        lines.forEach(l => {
+            if (l.includes("args")) {
+                const m = l.match(/\[(.*?)\]/);
+                if (m) args = m[1].split(',').map(s => s.trim().replace(/'/g, ""));
+            }
+            if (l.includes("ret")) {
+                const m = l.match(/ret\s*:\s*(.*)/);
+                if (m) ret = m[1].trim();
+            }
+            if (l.includes("stack :")) inStack = true;
+            else if (inStack && l.trim().startsWith("0x")) {
+                const addr = l.trim();
+                stack.push(addr);
+                if (SVC_ADDRS.includes(parseInt(addr, 16))) isSvc = true;
+            }
+        });
+
+        let risk = null;
+        const searchBlob = (header + args.join('')).toLowerCase();
+        for (const [key, reg] of Object.entries(DETECTORS)) {
+            if (reg.test(searchBlob)) { risk = key; break; }
+        }
+        if (!risk && isSvc) risk = "SVC-SITE";
+
+        entries.push({ type, header, args, ret, stack, risk });
+    });
+
+    updateDropdowns();
+    updateUI();
+}
+
+function updateDropdowns() {
+    const sysS = document.getElementById('syscallFilter');
+    const libcS = document.getElementById('libcFilter');
+    
+    sysS.innerHTML = '<option value="">Syscalls</option>';
+    libcS.innerHTML = '<option value="">Libc Funcs</option>';
+
+    Object.entries(SYSCALLS).forEach(([n, v]) => sysS.add(new Option(v, v)));
+    LIBC_FUNCS.forEach(f => libcS.add(new Option(f, f)));
+}
+
+function updateUI() {
+    document.getElementById("stat-total").textContent = entries.filter(e => e.type !== 'INIT').length;
+    document.getElementById("stat-risk").textContent = entries.filter(e => e.risk).length;
+    render(entries);
+}
+
+function render(list) {
+    const container = document.getElementById("log");
+    container.innerHTML = "";
+
+    list.forEach((e, idx) => {
+        const div = document.createElement("div");
+        div.className = `entry ${e.type} ${e.risk ? 'highlight' : ''}`;
+
+        let content = '';
+        if (e.type === 'INIT') {
+            content = `<div class="entry-content">${e.args.map(a => `<div style="color:var(--accent-green); font-size:12px;">${a}</div>`).join('')}</div>`;
+        } else {
+            content = `
+                <div class="entry-content">
+                    <div class="data-row"><span class="label">Args</span><div>${e.args.map(a => `<span class="arg-pill">${a}</span>`).join('')}</div></div>
+                    ${e.ret !== null ? `<div class="data-row"><span class="label">Return</span><span class="ret-value">${e.ret}</span></div>` : ''}
+                    <div class="stack-trace" id="stack-${idx}">
+                        <div style="color:var(--brand-purple); font-size:10px; margin-bottom:10px; border-bottom:1px solid #222;">BACKTRACE</div>
+                        ${e.stack.map(addr => SVC_ADDRS.includes(parseInt(addr, 16)) ? `<b style="color:var(--accent-green)">${addr} [SVC SITE]</b>` : addr).join('<br>')}
+                    </div>
+                </div>`;
+        }
+
+        div.innerHTML = `
+            <div class="entry-header" onclick="toggleStack(${idx})">
+                <span>${e.header}</span>
+                ${e.risk ? `<span style="color:var(--brand-red); font-size:10px;">⚠️ ${e.risk}</span>` : ''}
+            </div>
+            ${content}`;
+        container.appendChild(div);
+    });
+}
+
+function toggleStack(idx) {
+    const el = document.getElementById(`stack-${idx}`);
+    if (el) el.style.display = (el.style.display === "block") ? "none" : "block";
+}
+
+function applyFilter() {
+    const term = document.getElementById("filterInput").value.toLowerCase();
+    const sys = document.getElementById("syscallFilter").value.toLowerCase();
+    const libc = document.getElementById("libcFilter").value.toLowerCase();
+
+    const filtered = entries.filter(e => {
+        if (e.type === 'INIT') return true;
+        const matchT = !term || JSON.stringify(e).toLowerCase().includes(term);
+        const matchS = !sys || e.header.toLowerCase().includes(sys);
+        const matchL = !libc || e.header.toLowerCase().includes(libc);
+        return matchT && matchS && matchL;
+    });
+    render(filtered);
+}
+</script>
+</body>
+</html>
