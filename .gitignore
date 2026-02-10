@@ -1,0 +1,26 @@
+# Whitebox analysis test/output files
+test_*.json
+test_*.bin
+*_tables.json
+*_analysis.json
+wb_data.bin
+wb_tables.json
+wb_analysis.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db

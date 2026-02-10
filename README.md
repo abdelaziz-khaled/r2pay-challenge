@@ -210,7 +210,19 @@ This helper applies predefined binary patches to simplify runtime analysis.
 
 For analyzing whitebox cryptographic implementations found in the native layer, this toolkit provides three specialized tools:
 
-## 1️⃣ Extract Whitebox Data Tables
+## Quick Start
+
+Use the automated script for a complete analysis workflow:
+
+```bash
+./scripts/wb_quick_start.sh wb_data.bin
+```
+
+This will automatically extract tables, perform analysis, and prepare visualization-ready outputs.
+
+## Manual Workflow
+
+### 1️⃣ Extract Whitebox Data Tables
 
 First, dump the `.data` section from the native library using GDB or other memory dump tools:
 
@@ -260,6 +272,10 @@ Features:
 - Type-specific analysis insights
 - Export individual tables
 - Visual representation of table relationships
+
+## 📖 Detailed Documentation
+
+For a complete guide with examples and troubleshooting, see [WHITEBOX_GUIDE.md](WHITEBOX_GUIDE.md)
 
 ---
 
