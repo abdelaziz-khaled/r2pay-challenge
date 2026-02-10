@@ -244,7 +244,7 @@ def main():
     )
     parser.add_argument('input', help='Input binary file (e.g., wb_data.bin)')
     parser.add_argument('-o', '--output', help='Output JSON file for analysis results')
-    parser.add_argument('-e', '--extract', help='Extract specific table to file (by offset)')
+    parser.add_argument('-e', '--extract', help='Extract specific table to file (by offset, e.g., 0x1000)')
     parser.add_argument('-v', '--verbose', action='store_true', help='Verbose output')
     
     args = parser.parse_args()

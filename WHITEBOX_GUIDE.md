@@ -181,7 +181,7 @@ python3 scripts/wb_data_extractor.py wb_data.bin -o wb_tables.json
 python3 scripts/wb_analyzer.py wb_tables.json -o wb_analysis.json
 ```
 
-## Understanding the Results
+### Understanding the Results
 
 ### Table Types
 

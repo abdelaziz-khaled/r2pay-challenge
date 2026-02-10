@@ -260,10 +260,12 @@ The analyzer performs:
 
 ## 3️⃣ Visualize and Explore Data
 
-Open the interactive viewer to explore the whitebox data:
+Open the interactive viewer in your browser to explore the whitebox data:
 
-```
-scripts/wb_viewer.html
+```bash
+firefox scripts/wb_viewer.html
+# or
+open scripts/wb_viewer.html  # macOS
 ```
 
 Features:

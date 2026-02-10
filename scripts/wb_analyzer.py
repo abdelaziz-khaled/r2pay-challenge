@@ -225,24 +225,24 @@ class WhiteboxAnalyzer:
         
         if has_sbox:
             recommendations.append(
-                "1. Try differential power analysis (DPA) on S-box operations"
+                "Try differential power analysis (DPA) on S-box operations"
             )
             recommendations.append(
-                "2. Attempt to unmask S-boxes using known plaintext attacks"
+                "Attempt to unmask S-boxes using known plaintext attacks"
             )
         
         if has_xor:
             recommendations.append(
-                "3. Analyze XOR table patterns for key material"
+                "Analyze XOR table patterns for key material"
             )
         
         if has_key_schedule:
             recommendations.append(
-                "4. Extract key schedule and derive master key using AES key expansion"
+                "Extract key schedule and derive master key using AES key expansion"
             )
         
         recommendations.append(
-            "5. Use dynamic analysis with controlled inputs to map table usage"
+            "Use dynamic analysis with controlled inputs to map table usage"
         )
         
         return recommendations
