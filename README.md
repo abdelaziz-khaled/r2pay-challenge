@@ -38,28 +38,17 @@ This toolkit demonstrates a clean, repeatable workflow to regain observability a
     ├── gdb_trace_viewer.html
     ├── libnative_patcher.py
     ├── load_library.py
-    ├── syscall_trace.py
-    ├── wb_data_extractor.py
-    ├── wb_analyzer.py
-    └── wb_viewer.html
+    └── syscall_trace.py
 ```
 
 ---
 
 # 🧰 Scripts Description
 
-## Debugging & Tracing
 - **load_library.py** — GDB helper to catch and control native library loading
 - **syscall_trace.py** — Breakpoint-based syscall tracer
-- **gdb_trace_viewer.html** — HTML viewer for syscall trace visualization
-
-## Protection Bypassing
 - **libnative_patcher.py** — Native protection patch helper
-
-## Whitebox Cryptography Analysis
-- **wb_data_extractor.py** — Extract and analyze whitebox crypto tables from memory dumps
-- **wb_analyzer.py** — Perform cryptographic analysis and attack recommendation
-- **wb_viewer.html** — Interactive viewer for whitebox data visualization
+- **gdb_trace_viewer.html** — HTML viewer for syscall trace visualization
 
 ---
 
@@ -203,81 +192,6 @@ python3 scripts/libnative_patcher.py
 ```
 
 This helper applies predefined binary patches to simplify runtime analysis.
-
----
-
-# 🔐 Whitebox Cryptography Analysis
-
-For analyzing whitebox cryptographic implementations found in the native layer, this toolkit provides three specialized tools:
-
-## Quick Start
-
-Use the automated script for a complete analysis workflow:
-
-```bash
-./scripts/wb_quick_start.sh wb_data.bin
-```
-
-This will automatically extract tables, perform analysis, and prepare visualization-ready outputs.
-
-## Manual Workflow
-
-### 1️⃣ Extract Whitebox Data Tables
-
-First, dump the `.data` section from the native library using GDB or other memory dump tools:
-
-```bash
-# Example: In GDB, after library is loaded
-(gdb) dump binary memory wb_data.bin <start_address> <end_address>
-```
-
-Then extract and analyze the cryptographic tables:
-
-```bash
-python3 scripts/wb_data_extractor.py wb_data.bin -o wb_tables.json
-```
-
-This script will:
-- Detect AES S-boxes and T-boxes
-- Identify XOR and lookup tables
-- Calculate entropy and uniqueness metrics
-- Locate potential key schedule material
-
-## 2️⃣ Perform Cryptographic Analysis
-
-Analyze the extracted tables to identify attack vectors:
-
-```bash
-python3 scripts/wb_analyzer.py wb_tables.json -o wb_analysis.json
-```
-
-The analyzer performs:
-- Differential analysis on S-box implementations
-- Table relationship mapping
-- Key recovery attack attempts
-- Entropy distribution analysis
-- Generates specific attack recommendations
-
-## 3️⃣ Visualize and Explore Data
-
-Open the interactive viewer in your browser to explore the whitebox data:
-
-```bash
-firefox scripts/wb_viewer.html
-# or
-open scripts/wb_viewer.html  # macOS
-```
-
-Features:
-- Interactive table browsing
-- Entropy visualization
-- Type-specific analysis insights
-- Export individual tables
-- Visual representation of table relationships
-
-## 📖 Detailed Documentation
-
-For a complete guide with examples and troubleshooting, see [WHITEBOX_GUIDE.md](WHITEBOX_GUIDE.md)
 
 ---
 
