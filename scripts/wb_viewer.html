@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Whitebox Data Viewer - r2pay Challenge</title>
+
+<style>
+/* ========== THEME ========== */
+:root {
+    --bg: #0a0a0b;
+    --brand-red: #cc021c;
+    --brand-blue: #0066cc;
+    --brand-purple: #a020f0;
+    --panel: #111114;
+    --border: #222226;
+    --text: #e6e6e6;
+    --text-dim: #94949b;
+    --accent-green: #6ee7b7;
+    --accent-orange: #ff9f43;
+}
+
+/* ========== BASE ========== */
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+}
+
+/* ========== SIDEBAR ========== */
+.sidebar {
+    width: 300px;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    overflow-y: auto;
+}
+
+.logo {
+    font-size: 20px;
+    font-weight: bold;
+    color: var(--brand-red);
+    margin-bottom: 10px;
+    text-align: center;
+}
+
+.subtitle {
+    font-size: 12px;
+    color: var(--text-dim);
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.upload-section {
+    margin-bottom: 30px;
+}
+
+.upload-btn {
+    background: var(--brand-red);
+    color: white;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    width: 100%;
+    transition: filter 0.2s;
+}
+
+.upload-btn:hover {
+    filter: brightness(1.2);
+}
+
+.stats-section {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 20px;
+}
+
+.stats-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+    font-weight: bold;
+}
+
+.stat-item {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 8px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.stat-label {
+    color: var(--text-dim);
+}
+
+.stat-value {
+    color: var(--accent-green);
+    font-weight: bold;
+}
+
+.table-list {
+    margin-top: 20px;
+}
+
+.table-item {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.table-item:hover {
+    border-color: var(--brand-red);
+    background: rgba(204, 2, 28, 0.1);
+}
+
+.table-item.selected {
+    border-color: var(--brand-red);
+    background: rgba(204, 2, 28, 0.2);
+}
+
+.table-type {
+    font-weight: bold;
+    font-size: 12px;
+    color: var(--accent-green);
+    margin-bottom: 5px;
+}
+
+.table-info {
+    font-size: 11px;
+    color: var(--text-dim);
+}
+
+/* ========== MAIN CONTENT ========== */
+.main-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.top-bar {
+    background: #0d0d0f;
+    border-bottom: 1px solid var(--border);
+    padding: 15px 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.view-title {
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.view-controls {
+    display: flex;
+    gap: 10px;
+}
+
+.control-btn {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 15px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.2s;
+}
+
+.control-btn:hover {
+    background: var(--brand-blue);
+    border-color: var(--brand-blue);
+}
+
+.content-area {
+    flex: 1;
+    padding: 25px;
+    overflow-y: auto;
+}
+
+.welcome-message {
+    text-align: center;
+    padding: 100px 20px;
+    color: var(--text-dim);
+}
+
+.welcome-message h2 {
+    color: var(--text);
+    margin-bottom: 15px;
+}
+
+/* ========== TABLE VIEWER ========== */
+.table-viewer {
+    display: none;
+}
+
+.table-viewer.active {
+    display: block;
+}
+
+.table-header {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.table-metadata {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.metadata-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.metadata-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+}
+
+.metadata-value {
+    font-size: 14px;
+    font-weight: bold;
+    color: var(--accent-green);
+    font-family: 'Courier New', monospace;
+}
+
+.hex-view {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    overflow-x: auto;
+}
+
+.hex-row {
+    display: flex;
+    margin-bottom: 2px;
+}
+
+.hex-offset {
+    color: var(--brand-blue);
+    margin-right: 15px;
+    user-select: none;
+}
+
+.hex-bytes {
+    color: var(--text);
+}
+
+.hex-bytes span {
+    margin-right: 5px;
+}
+
+.hex-bytes span:hover {
+    background: var(--brand-red);
+    cursor: pointer;
+}
+
+.hex-ascii {
+    margin-left: 20px;
+    color: var(--text-dim);
+}
+
+/* ========== VISUALIZATION ========== */
+.visualization {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    margin-top: 20px;
+}
+
+.viz-title {
+    font-size: 14px;
+    font-weight: bold;
+    margin-bottom: 15px;
+    color: var(--text);
+}
+
+.entropy-bar {
+    height: 30px;
+    background: linear-gradient(to right, var(--brand-blue), var(--brand-red));
+    border-radius: 5px;
+    position: relative;
+    margin-bottom: 10px;
+}
+
+.entropy-marker {
+    position: absolute;
+    top: -5px;
+    width: 3px;
+    height: 40px;
+    background: white;
+    box-shadow: 0 0 10px white;
+}
+
+.entropy-label {
+    font-size: 12px;
+    color: var(--text-dim);
+    text-align: center;
+    margin-top: 10px;
+}
+
+/* ========== ANALYSIS SECTION ========== */
+.analysis-section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    margin-top: 20px;
+}
+
+.analysis-title {
+    font-size: 14px;
+    font-weight: bold;
+    margin-bottom: 15px;
+    color: var(--brand-purple);
+}
+
+.analysis-item {
+    padding: 10px;
+    margin-bottom: 10px;
+    background: var(--bg);
+    border-left: 3px solid var(--accent-green);
+    border-radius: 4px;
+}
+
+.analysis-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-bottom: 5px;
+}
+
+.analysis-value {
+    font-size: 13px;
+    color: var(--text);
+}
+
+input[type="file"] {
+    display: none;
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+    <div class="logo">🔐 Whitebox Viewer</div>
+    <div class="subtitle">r2pay Challenge Toolkit</div>
+    
+    <div class="upload-section">
+        <label for="file-upload" class="upload-btn">
+            📁 Load Analysis JSON
+        </label>
+        <input id="file-upload" type="file" accept=".json">
+    </div>
+    
+    <div class="stats-section">
+        <div class="stats-title">File Statistics</div>
+        <div class="stat-item">
+            <span class="stat-label">File Size:</span>
+            <span class="stat-value" id="file-size">-</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Entropy:</span>
+            <span class="stat-value" id="file-entropy">-</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">AES Tables:</span>
+            <span class="stat-value" id="aes-count">-</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">XOR Tables:</span>
+            <span class="stat-value" id="xor-count">-</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Lookup Tables:</span>
+            <span class="stat-value" id="lookup-count">-</span>
+        </div>
+    </div>
+    
+    <div class="stats-section">
+        <div class="stats-title">Detected Tables</div>
+        <div id="table-list"></div>
+    </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+    <div class="top-bar">
+        <div class="view-title" id="view-title">Whitebox Data Viewer</div>
+        <div class="view-controls">
+            <button class="control-btn" id="export-btn">📥 Export</button>
+            <button class="control-btn" id="analyze-btn">🔍 Analyze</button>
+        </div>
+    </div>
+    
+    <div class="content-area">
+        <!-- Welcome Message -->
+        <div class="welcome-message" id="welcome">
+            <h2>Welcome to Whitebox Data Viewer</h2>
+            <p>Load a JSON analysis file generated by <code>wb_data_extractor.py</code></p>
+            <p style="margin-top: 20px; font-size: 12px;">
+                Example: <code>python3 wb_data_extractor.py wb_data.bin -o wb_tables.json</code>
+            </p>
+        </div>
+        
+        <!-- Table Viewer -->
+        <div class="table-viewer" id="table-viewer">
+            <div class="table-header">
+                <h3 id="table-title">Table Details</h3>
+                <div class="table-metadata" id="table-metadata"></div>
+            </div>
+            
+            <div class="visualization">
+                <div class="viz-title">Entropy Visualization</div>
+                <div class="entropy-bar">
+                    <div class="entropy-marker" id="entropy-marker"></div>
+                </div>
+                <div class="entropy-label" id="entropy-value">Entropy: 0.00 bits</div>
+            </div>
+            
+            <div class="analysis-section" id="analysis-section">
+                <div class="analysis-title">🔬 Analysis Insights</div>
+                <div id="analysis-content"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentData = null;
+let selectedTable = null;
+
+// File upload handler
+document.getElementById('file-upload').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = function(event) {
+        try {
+            currentData = JSON.parse(event.target.result);
+            displayData(currentData);
+        } catch (err) {
+            alert('Error parsing JSON file: ' + err.message);
+        }
+    };
+    reader.readAsText(file);
+});
+
+function displayData(data) {
+    // Update statistics
+    document.getElementById('file-size').textContent = formatSize(data.file_size);
+    document.getElementById('file-entropy').textContent = data.overall_entropy.toFixed(2);
+    document.getElementById('aes-count').textContent = data.aes_tables.length;
+    document.getElementById('xor-count').textContent = data.xor_tables.length;
+    document.getElementById('lookup-count').textContent = data.lookup_tables.length;
+    
+    // Display table list
+    const tableList = document.getElementById('table-list');
+    tableList.innerHTML = '';
+    
+    let tableId = 0;
+    
+    // Add AES tables
+    data.aes_tables.forEach(table => {
+        const item = createTableItem(table, tableId++, 'AES');
+        tableList.appendChild(item);
+    });
+    
+    // Add XOR tables
+    data.xor_tables.forEach(table => {
+        const item = createTableItem(table, tableId++, 'XOR');
+        tableList.appendChild(item);
+    });
+    
+    // Add Lookup tables (limit to first 10)
+    data.lookup_tables.slice(0, 10).forEach(table => {
+        const item = createTableItem(table, tableId++, 'LOOKUP');
+        tableList.appendChild(item);
+    });
+    
+    // Hide welcome, show first table if available
+    document.getElementById('welcome').style.display = 'none';
+    if (data.aes_tables.length > 0) {
+        selectTable(data.aes_tables[0], 0);
+    }
+}
+
+function createTableItem(table, id, category) {
+    const div = document.createElement('div');
+    div.className = 'table-item';
+    div.dataset.tableId = id;
+    
+    const type = document.createElement('div');
+    type.className = 'table-type';
+    type.textContent = `${category} - ${table.type}`;
+    
+    const info = document.createElement('div');
+    info.className = 'table-info';
+    info.textContent = `Offset: ${table.offset} | Size: ${table.size}`;
+    
+    div.appendChild(type);
+    div.appendChild(info);
+    
+    div.addEventListener('click', () => {
+        document.querySelectorAll('.table-item').forEach(item => {
+            item.classList.remove('selected');
+        });
+        div.classList.add('selected');
+        selectTable(table, id);
+    });
+    
+    return div;
+}
+
+function selectTable(table, id) {
+    selectedTable = table;
+    
+    // Show table viewer
+    document.getElementById('table-viewer').classList.add('active');
+    document.getElementById('view-title').textContent = `Table ${id}: ${table.type}`;
+    
+    // Update metadata
+    const metadata = document.getElementById('table-metadata');
+    metadata.innerHTML = `
+        <div class="metadata-item">
+            <div class="metadata-label">Offset</div>
+            <div class="metadata-value">${table.offset}</div>
+        </div>
+        <div class="metadata-item">
+            <div class="metadata-label">Size</div>
+            <div class="metadata-value">${table.size} bytes</div>
+        </div>
+        <div class="metadata-item">
+            <div class="metadata-label">Type</div>
+            <div class="metadata-value">${table.type}</div>
+        </div>
+        ${table.entropy ? `
+        <div class="metadata-item">
+            <div class="metadata-label">Entropy</div>
+            <div class="metadata-value">${table.entropy.toFixed(2)}</div>
+        </div>
+        ` : ''}
+    `;
+    
+    // Update entropy visualization
+    if (table.entropy) {
+        const percentage = (table.entropy / 8) * 100;
+        document.getElementById('entropy-marker').style.left = percentage + '%';
+        document.getElementById('entropy-value').textContent = `Entropy: ${table.entropy.toFixed(2)} bits (${percentage.toFixed(1)}% of maximum)`;
+    }
+    
+    // Generate analysis insights
+    generateAnalysis(table);
+}
+
+function generateAnalysis(table) {
+    const analysisContent = document.getElementById('analysis-content');
+    analysisContent.innerHTML = '';
+    
+    // Type-specific analysis
+    if (table.type === 'AES_SBOX') {
+        addAnalysisItem(analysisContent, 'Table Type', 'AES S-box (256 bytes)');
+        addAnalysisItem(analysisContent, 'Unique Values', `${table.unique_bytes}/256`);
+        
+        if (table.unique_bytes === 256) {
+            addAnalysisItem(analysisContent, 'Assessment', 'Likely XOR-masked standard S-box');
+            addAnalysisItem(analysisContent, 'Attack Vector', 'Try differential analysis with known inputs');
+        } else {
+            addAnalysisItem(analysisContent, 'Assessment', 'Modified or partial S-box');
+            addAnalysisItem(analysisContent, 'Attack Vector', 'Requires deeper analysis');
+        }
+    } else if (table.type === 'AES_TBOX') {
+        addAnalysisItem(analysisContent, 'Table Type', 'AES T-box (1024 bytes, 256 DWORDs)');
+        addAnalysisItem(analysisContent, 'Unique DWORDs', `${table.unique_dwords}/256`);
+        addAnalysisItem(analysisContent, 'Assessment', 'Combined SubBytes + ShiftRows + MixColumns table');
+        addAnalysisItem(analysisContent, 'Attack Vector', 'Extract individual operations through known plaintext');
+    } else if (table.type === 'XOR_TABLE') {
+        addAnalysisItem(analysisContent, 'Table Type', 'XOR Table');
+        addAnalysisItem(analysisContent, 'Pattern Score', table.pattern_score.toFixed(3));
+        addAnalysisItem(analysisContent, 'Assessment', 'Used for encoding/obfuscation');
+        addAnalysisItem(analysisContent, 'Attack Vector', 'Map input-output relationships');
+    } else if (table.type === 'LOOKUP_TABLE') {
+        addAnalysisItem(analysisContent, 'Table Type', 'Generic Lookup Table');
+        addAnalysisItem(analysisContent, 'Size', `${table.size} bytes`);
+        addAnalysisItem(analysisContent, 'Entropy', table.entropy.toFixed(2));
+        addAnalysisItem(analysisContent, 'Assessment', 'Purpose requires dynamic analysis');
+    }
+}
+
+function addAnalysisItem(container, label, value) {
+    const item = document.createElement('div');
+    item.className = 'analysis-item';
+    item.innerHTML = `
+        <div class="analysis-label">${label}</div>
+        <div class="analysis-value">${value}</div>
+    `;
+    container.appendChild(item);
+}
+
+function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+// Export functionality
+document.getElementById('export-btn').addEventListener('click', function() {
+    if (!selectedTable) {
+        alert('Please select a table first');
+        return;
+    }
+    
+    const data = JSON.stringify(selectedTable, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `table_${selectedTable.offset}.json`;
+    a.click();
+});
+
+// Analyze functionality
+document.getElementById('analyze-btn').addEventListener('click', function() {
+    if (!currentData) {
+        alert('Please load a file first');
+        return;
+    }
+    
+    alert('For detailed analysis, run:\npython3 scripts/wb_analyzer.py wb_tables.json');
+});
+</script>
+
+</body>
+</html>
