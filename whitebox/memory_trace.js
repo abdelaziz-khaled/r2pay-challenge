@@ -15,10 +15,6 @@ const NOISE = [{ start: 0x8d040, end: 0x8d200 }];  // string noise at .data tail
 // How many traces to collect. 500 is usually enough for daredevil CPA;
 // increase to 1000 if correlation peaks are weak.
 const N_TRACES  = 500;
-
-// Only keep .data accesses in the last TAIL_WINDOW entries of each trace.
-// This focuses on rounds 9-10 where key material is directly visible.
-// Set to Infinity to keep all accesses (larger files, slower DCA).
 const TAIL_WINDOW = 6000;
 
 const OUT_DIR = "/data/data/re.pwnme/dca/";
