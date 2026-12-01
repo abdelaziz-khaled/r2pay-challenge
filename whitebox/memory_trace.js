@@ -8,20 +8,16 @@ const CTRL    = 0xf0;
 const DATA_VADDR = 0x28c000, DATA_SIZE = 0x8d4af;
 
 const EXCLUDE = [
-  { start: 0x272c80, end: 0x27cf20 },   // heavy non-crypto function
+  { start: 0x272c80, end: 0x27cf20 },   
 ];
-const NOISE = [{ start: 0x8d040, end: 0x8d200 }];  // string noise at .data tail
+const NOISE = [{ start: 0x8d040, end: 0x8d200 }];  
 
-// How many traces to collect. 500 is usually enough for daredevil CPA;
-// increase to 1000 if correlation peaks are weak.
 const N_TRACES  = 500;
 const TAIL_WINDOW = 6000;
 
 const OUT_DIR = "/data/data/re.pwnme/dca/";
-// ---------------------------------------------------------------------
 
 function randInput() {
-  // 16 printable ASCII bytes, same charset as the real app PIN+amount field.
   let s = "";
   for (let i = 0; i < 16; i++) s += String.fromCharCode(0x30 + (Math.random() * 10 | 0));
   return s;
